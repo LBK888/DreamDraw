@@ -4,4 +4,4 @@ __pycache__/
 *.svg
 *.json
 !dreamdraw/**/*.json
-models/
+/models/
