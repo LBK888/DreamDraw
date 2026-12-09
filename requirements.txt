@@ -1,0 +1,8 @@
+# Tested with Python 3.12, torch 2.11, open_clip_torch 3.3, numpy 2.5 (December 2026).
+torch>=2.1
+numpy>=1.24
+scipy>=1.10
+pillow>=10.0
+open_clip_torch>=3.0
+safetensors>=0.4
+huggingface_hub>=0.23
