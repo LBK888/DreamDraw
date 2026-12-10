@@ -1,0 +1,24 @@
+DreamDraw
+Copyright (c) 2026 Bo-Kai Liao
+
+This work (the code in this repository and the DreamDraw model weights published at
+https://huggingface.co/leobk/DreamDraw) is licensed under the Creative Commons Attribution 4.0
+International License (CC BY 4.0).
+
+You are free to share (copy and redistribute in any medium or format) and adapt (remix, transform
+and build upon) this work for any purpose, even commercially, under the following terms:
+
+  Attribution: you must give appropriate credit, provide a link to the license, and indicate if
+  changes were made.
+
+  No additional restrictions: you may not apply legal terms or technological measures that legally
+  restrict others from doing anything the license permits.
+
+This summary is not a substitute for the license. The full legal code is at
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+Suggested credit: DreamDraw by Bo-Kai Liao, https://github.com/LBK888/DreamDraw, CC BY 4.0
+
+Third-party components are under their own licenses and are not covered by this notice:
+  - OpenAI CLIP ViT-B/32 weights (MIT), downloaded at run time by open_clip;
+  - the Python packages listed in requirements.txt.

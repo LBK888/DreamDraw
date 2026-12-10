@@ -2,7 +2,7 @@
 from pathlib import Path
 
 # The released model on the Hugging Face Hub (config.json, model.safetensors, count_prior.safetensors, codec.npz).
-DEFAULT_REPO = 'LBK888/DreamDraw'
+DEFAULT_REPO = 'leobk/DreamDraw'
 FILES = ['config.json', 'model.safetensors', 'count_prior.safetensors', 'codec.npz']
 
 

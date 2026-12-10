@@ -5,8 +5,10 @@ strokes. A 420M-parameter set-flow transformer generates the vector paths direct
 nothing is traced, and no drawing templates are used at generation time. It runs on an ordinary CPU (about 40 s per
 drawing with the default settings) or on a CUDA GPU.
 
-This repository holds the inference code and a local web studio. The model weights are on the Hugging Face Hub
-([LBK888/DreamDraw](https://huggingface.co/LBK888/DreamDraw)) and are downloaded automatically the first time you run it.
+This repository holds the inference code and a local web studio. The model weights will be published on the Hugging
+Face Hub at [leobk/DreamDraw](https://huggingface.co/leobk/DreamDraw) when the current training round is finished. The
+code then downloads them automatically the first time you run it. Until they are published, `python -m dreamdraw`
+stops with a message that it cannot get the model.
 
 Paper: *What Improves a Native Vector Illustration Generator? An Empirical Study of a Set-Flow Model Developed under
 34 Blind Pairwise Tests* (Bo-Kai Liao, National Taiwan Ocean University). The arXiv link will be added here.
@@ -89,7 +91,7 @@ DreamDraw draws single objects, animals, food and simple scenes best, for exampl
 "a mountain landscape reflected in a lake". People, several interacting subjects, thin tools, icons, text and charts
 are weaker.
 
-In the paper, a vision-language judge (Qwen3-VL-8B) rated the outputs:
+In the paper, a vision-language judge (Qwen3-VL-8B) rated the outputs of the model evaluated there (v33c-L):
 
 - **Our 174-image suite:** 82% of drawings were clear, against 18% for OmniSVG-8B.
 - **The external MMSVG-Bench prompts:**
@@ -104,8 +106,8 @@ change some paths slightly.
 ## What is released
 
 - **This repository:** inference code, the local studio and the command line.
-- **Model weights:** [Hugging Face Hub](https://huggingface.co/LBK888/DreamDraw). The folder holds `config.json`,
-  `model.safetensors` (EMA weights, fp32), `count_prior.safetensors` and `codec.npz`.
+- **Model weights:** [Hugging Face Hub](https://huggingface.co/leobk/DreamDraw), after the current training round. The
+  folder will hold `config.json`, `model.safetensors` (EMA weights, fp32), `count_prior.safetensors` and `codec.npz`.
 - **Blind-test records:** per-test and per-pair records of all 34 blind tests, as ancillary files of the arXiv preprint.
 - **Not released:** training code, training data and the offline teacher pipeline.
 
@@ -123,8 +125,15 @@ docs/architecture.png
 
 ## Licence
 
-A licence has not been chosen yet. Until a `LICENSE` file is added, all rights are reserved. The CLIP weights
-(OpenAI, MIT licence) are downloaded from the Hugging Face Hub by `open_clip`.
+DreamDraw (this code and the model weights) is released under the
+[Creative Commons Attribution 4.0 International licence (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+You may share and adapt it for any purpose, including commercially, as long as you give appropriate credit and
+indicate changes. A suitable credit line is:
+
+> DreamDraw by Bo-Kai Liao, https://github.com/LBK888/DreamDraw, CC BY 4.0
+
+The CLIP weights (OpenAI, MIT licence) are not part of this release; `open_clip` downloads them from the Hugging Face
+Hub.
 
 ## Contact
 
