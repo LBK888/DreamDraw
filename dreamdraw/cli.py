@@ -13,7 +13,7 @@ def build_engine(args):
             raise SystemExit('--device cuda was given, but PyTorch sees no CUDA GPU')
     folder = resolve_model(args.model, args.revision)
     print(f'Loading {folder} on {args.device} ...', flush=True)
-    return DreamDraw(folder, device=args.device, threads=args.threads)
+    return DreamDraw(folder, device=args.device, threads=args.threads, fit_frame=False if args.no_fit_frame else None)
 
 
 def main(argv=None):
@@ -23,6 +23,8 @@ def main(argv=None):
     common.add_argument('--revision', help='Hub revision (branch, tag or commit) when --model is a repository id')
     common.add_argument('--device', default='cpu', choices=['cpu', 'cuda'], help='cpu (default) or cuda')
     common.add_argument('--threads', type=int, help='CPU threads (default: up to 8)')
+    common.add_argument('--no-fit-frame', action='store_true',
+                        help='do not scale a chosen drawing that runs off the canvas back into it (on by default)')
     sub = parser.add_subparsers(dest='command', required=True)
     s = sub.add_parser('studio', parents=[common], help='start the local web studio')
     s.add_argument('--port', type=int, help='local port (default 8765, or a free one if 8765 is taken)')

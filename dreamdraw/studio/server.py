@@ -32,6 +32,7 @@ def health(engine):
         'default_guidance': engine.cfg,
         'detail_levels': engine.levels,
         'candidates': engine.candidates,
+        'fit_frame': engine.fit_frame,
     }
 
 

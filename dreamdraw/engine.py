@@ -5,9 +5,10 @@ prompt -> CLIP ViT-B/32 text features -> path count N from the learned count pri
 tokens -> codec decode -> fills + strokes -> SVG.
 
 Several candidates are drawn per prompt; they are ranked by the CLIP similarity of
-their own vector rendering (scoring only), and the chosen drawing loses its stray
-pieces (isolated specks; generic geometry). No raster generator, no tracing, no
-subject templates and no colour keywords are used at generation time.
+their own vector rendering (scoring only). If the chosen drawing runs off the canvas,
+it is scaled and shifted to fit (framing.py), and it then loses its stray pieces
+(isolated specks). Both steps are generic geometry. No raster generator, no tracing,
+no subject templates and no colour keywords are used at generation time.
 """
 import json
 import os
@@ -17,6 +18,7 @@ from pathlib import Path
 import torch
 from safetensors.torch import load_file
 
+from .framing import fit_selected
 from .geometry.layered import BROKEN_PIECES, DISPLAY_OUTLINE, clean_strays, paint_fragments, render, to_svg
 from .models.clip_text import load_clip, text_features
 from .models.count_prior import CountPrior
@@ -47,7 +49,8 @@ def default_threads():
 class DreamDraw:
     """Loads a model folder (config.json, model.safetensors, count_prior.safetensors, codec.npz)."""
 
-    def __init__(self, model_dir, *, device='cpu', threads=None, verify=True):
+    def __init__(self, model_dir, *, device='cpu', threads=None, verify=True, fit_frame=None):
+        """fit_frame: None = the model's setting (config.json sampler.fit_frame), or True / False."""
         start = time.perf_counter()
         self.model_dir = Path(model_dir)
         config = json.loads((self.model_dir/'config.json').read_text(encoding='utf-8'))
@@ -81,6 +84,7 @@ class DreamDraw:
         self.style = sampler.get('style')
         self.fragment_filter = bool(sampler.get('fragment_filter', False))
         self.stray_cleanup = bool(sampler.get('stray_cleanup', True))
+        self.fit_frame = bool(sampler.get('fit_frame', False)) if fit_frame is None else bool(fit_frame)
         self.digest = config['files']['model.safetensors']
         self.load_ms = (time.perf_counter()-start)*1000
 
@@ -91,9 +95,11 @@ class DreamDraw:
         return text[0].lower()+text[1:] if text else text
 
     @torch.inference_mode()
-    def generate(self, prompt, seed='1', steps=None, *, cfg=None, candidates=None, level=None):
+    def generate(self, prompt, seed='1', steps=None, *, cfg=None, candidates=None, level=None, fit_frame=None):
         """level: None = let the text decide; 0 simple, 1 medium, 2 detailed.
+        fit_frame: None = the engine's setting; True / False to frame the chosen drawing or not.
         Returns (drawing, svg, timing)."""
+        fit_frame = self.fit_frame if fit_frame is None else bool(fit_frame)
         if level is not None and (isinstance(level, bool) or not isinstance(level, int) or not 0 <= level < max(1, self.levels)):
             raise ValueError('Detail level must be 0, 1 or 2 (or omitted for automatic)')
         steps = steps or self.default_steps
@@ -150,6 +156,11 @@ class DreamDraw:
             chosen = live[0]
         t3 = time.perf_counter()
         drawing = drawings[chosen]
+        framing = None
+        if fit_frame:
+            selected, framing = fit_selected(self.codec, z[chosen].numpy())
+            if framing['applied']:
+                drawing = self.codec.decode(selected, dict(fill_outline=self.fill_outline), **self.cleanup)
         cleaned = dict(untangled=0, removed=0)
         if self.stray_cleanup:
             drawing, cleaned = clean_strays(drawing)
@@ -159,6 +170,7 @@ class DreamDraw:
             selected_candidate=chosen, detail_level='auto' if level is None else f'L{level}',
             path_budget=counts[chosen], candidate_budgets=counts,
             candidate_scores={str(i): s for i, s in scores.items()},
+            fit_frame=fit_frame, **(dict(post_selection_frame=framing) if framing else {}),
             stray_cleanup=self.stray_cleanup, stray_paths_removed=cleaned['removed'], fills_untangled=cleaned['untangled'])
         svg = to_svg(drawing)
         t4 = time.perf_counter()

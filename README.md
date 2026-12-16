@@ -5,13 +5,15 @@ strokes. A 420M-parameter set-flow transformer generates the vector paths direct
 nothing is traced, and no drawing templates are used at generation time. It runs on an ordinary CPU (about 40 s per
 drawing with the default settings) or on a CUDA GPU.
 
-This repository holds the inference code and a local web studio. The model weights will be published on the Hugging
-Face Hub at [leobk/DreamDraw](https://huggingface.co/leobk/DreamDraw) when the current training round is finished. The
-code then downloads them automatically the first time you run it. Until they are published, `python -m dreamdraw`
-stops with a message that it cannot get the model.
+This repository holds the inference code and a local web studio. The model weights are on the Hugging Face Hub at
+[leobk/DreamDraw](https://huggingface.co/leobk/DreamDraw); the code downloads them automatically the first time you run
+it.
+
+**Current model: DreamDraw v40 R1** (2026-12-16): the v37-LE weights, with the chosen drawing fitted to the canvas after
+selection (see below). It is the model evaluated in the paper.
 
 Paper: *What Improves a Native Vector Illustration Generator? An Empirical Study of a Set-Flow Model Developed under
-34 Blind Pairwise Tests* (Bo-Kai Liao, National Taiwan Ocean University). The arXiv link will be added here.
+42 Blind Pairwise Tests* (Bo-Kai Liao, National Taiwan Ocean University). The arXiv link will be added here.
 
 ## How it works
 
@@ -32,7 +34,9 @@ Paper: *What Improves a Native Vector Illustration Generator? An Empirical Study
   1. A small prior picks how many paths each candidate gets.
   2. The flow is solved in 60 Euler steps with classifier-free guidance 6.
   3. Four candidates are decoded to SVG, and CLIP picks the one whose own vector rendering best matches the prompt.
-  4. Isolated stray specks are removed.
+  4. If the chosen drawing runs off the canvas, it is scaled down (to no less than 80%) and shifted so that it fits.
+     This needs no extra model evaluation.
+  5. Isolated stray specks are removed.
 
   The figure's first box shows the translator used in our own studio for Chinese prompts. The public studio reads
   English prompts directly.
@@ -82,6 +86,7 @@ This writes `teddy.svg` and `teddy.json`; the JSON holds the paths and all setti
 | `--cfg` | `6` | Text guidance (classifier-free guidance). |
 | `--level` | from the text | Detail: `0` simple sketch, `1` medium drawing, `2` detailed illustration. |
 | `--candidates` | `4` | Drawings made per prompt; CLIP picks one. Fewer is faster. |
+| `--no-fit-frame` | off | Keep a drawing that runs off the canvas as it is (no scaling or shifting). |
 | `--model` | released model | A local model folder, or another Hugging Face repository id. |
 | `--device`, `--threads` | `cpu`, up to 8 | Where to run. |
 
@@ -91,12 +96,15 @@ DreamDraw draws single objects, animals, food and simple scenes best, for exampl
 "a mountain landscape reflected in a lake". People, several interacting subjects, thin tools, icons, text and charts
 are weaker.
 
-In the paper, a vision-language judge (Qwen3-VL-8B) rated the outputs of the model evaluated there (v33c-L):
+In the paper, a vision-language judge (Qwen3-VL-8B) rated the outputs of v40 R1:
 
-- **Our 174-image suite:** 82% of drawings were clear, against 18% for OmniSVG-8B.
-- **The external MMSVG-Bench prompts:**
-  - The judge named the subject twice as often as for OmniSVG-8B (35% vs. 17%).
-  - It judged about as many drawings clear (17% vs. 15%).
+- **Our 174-image suite:** 86% of drawings were clear, against 18% for OmniSVG-8B.
+- **The external MMSVG-Bench prompts (300):**
+  - 27% of drawings were clear, against 15% for OmniSVG-8B (68 prompts where only ours was clear, 30 where only
+    OmniSVG-8B's was; p < .001).
+  - The judge named the subject in 42% of drawings, against 17% for OmniSVG-8B.
+- Our offline teacher followed by our vectorizer, the source of the training data, reaches 70% clear on MMSVG-Bench:
+  the generator recovers only part of what its training data show.
 
 The paper shows outputs from best to worst without selection.
 
@@ -106,9 +114,10 @@ change some paths slightly.
 ## What is released
 
 - **This repository:** inference code, the local studio and the command line.
-- **Model weights:** [Hugging Face Hub](https://huggingface.co/leobk/DreamDraw), after the current training round. The
-  folder will hold `config.json`, `model.safetensors` (EMA weights, fp32), `count_prior.safetensors` and `codec.npz`.
-- **Blind-test records:** per-test and per-pair records of all 34 blind tests, as ancillary files of the arXiv preprint.
+- **Model weights:** [Hugging Face Hub](https://huggingface.co/leobk/DreamDraw): `config.json`, `model.safetensors`
+  (EMA weights, fp32), `count_prior.safetensors` and `codec.npz`. `config.json` records the sampler settings, including
+  framing, and the SHA-256 of the other files.
+- **Blind-test records:** per-test and per-pair records of all 42 blind tests, as ancillary files of the arXiv preprint.
 - **Not released:** training code, training data and the offline teacher pipeline.
 
 ## Repository layout
@@ -116,6 +125,7 @@ change some paths slightly.
 ```
 dreamdraw/
   engine.py           prompt -> path count -> flow sampling -> candidates -> SVG
+  framing.py          fits the chosen drawing to the canvas when it runs off the edge
   cli.py, hub.py      command line; model download from the Hugging Face Hub
   models/             set-flow transformer, path-token codec, count prior, CLIP text features
   geometry/layered.py drawings, SVG export, preview rendering, stray-piece cleanup
