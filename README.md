@@ -123,9 +123,16 @@ In the paper, a vision-language judge (Qwen3-VL-8B) rated the outputs of v40 R2:
 |---|---|---|---|---|
 | Our 174-image suite of everyday subjects | 86% | 86% | 18% | 91% |
 | The external MMSVG-Bench prompts (300) | 32% | 27% | 15% | 70% |
+| – its 150 illustration prompts | 34% | 27% | 3% | 67% |
+| – its 150 icon prompts | 30% | 28% | 27% | 73% |
 
-- Against OmniSVG-8B on MMSVG-Bench, only ours was clear on 82 prompts and only OmniSVG-8B's on 30 (p < .001). The judge
-  named the subject in 45% of our drawings, against 17%.
+- [OmniSVG](https://github.com/OmniSVG/OmniSVG) is an open vision-language model that writes SVG tokens, and MMSVG-Bench is
+  its authors' benchmark. On these prompts only ours was clear on 82 and only OmniSVG-8B's on 30 (p < .001).
+- The lead comes from illustrations (49 prompts against 2). On icons the two are level (33 against 28, p = .61).
+- DreamDraw is smaller: 420M parameters for the generator, 572M with the CLIP model it uses, against 8.6B for OmniSVG-8B.
+  Smaller does not mean faster: DreamDraw draws four candidates with 60 steps each, and the speeds were not compared.
+- OmniSVG's files are much smaller (median 0.6 KB against 80 KB gzipped) and use exact lines and arcs.
+- DreamDraw picks the best of four candidates with CLIP; OmniSVG ran with its default, the first valid drawing.
 - The difference between R2 and R1 on MMSVG-Bench is not statistically significant (42 prompts against 28, p = .12).
 - The teacher and vectorizer are the source of the training data: the generator recovers only part of what its training
   data show.
@@ -133,6 +140,10 @@ In the paper, a vision-language judge (Qwen3-VL-8B) rated the outputs of v40 R2:
   prompts it was 14 to 3 (p = .013), on the 140 short prompts 15 to 13.
 
 The paper shows outputs from best to worst without selection.
+
+The closest earlier work is [Style Customization of Text-to-Vector Generation with Image Diffusion
+Priors](https://arxiv.org/abs/2505.10558) (Zhang et al., SIGGRAPH 2025), which also runs a diffusion transformer on path
+tokens, with up to 32 paths and a base model trained on black-and-white icons. The paper describes how DreamDraw differs.
 
 Drawings are reproducible on the same machine with the same model and settings. Other CPUs or PyTorch versions can
 change some paths slightly.
