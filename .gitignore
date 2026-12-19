@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 *.svg
+!docs/gallery/*.svg
 *.json
 !dreamdraw/**/*.json
 /models/

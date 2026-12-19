@@ -1,7 +1,7 @@
 # DreamDraw
 
-DreamDraw turns an English text prompt into a **layered, editable SVG illustration**: filled colour regions plus pen
-strokes. A 420M-parameter set-flow transformer generates the vector paths directly. No raster image is generated,
+DreamDraw turns an English text prompt into a **layered, editable SVG illustration** made of flat-coloured vector
+shapes. A 420M-parameter set-flow transformer generates the vector paths directly. No raster image is generated,
 nothing is traced, and no drawing templates are used at generation time. It runs on an ordinary CPU (about 40 s per
 drawing with the default settings) or on a CUDA GPU.
 
@@ -9,11 +9,27 @@ This repository holds the inference code and a local web studio. The model weigh
 [leobk/DreamDraw](https://huggingface.co/leobk/DreamDraw); the code downloads them automatically the first time you run
 it.
 
-**Current model: DreamDraw v40 R1** (2026-12-16): the v37-LE weights, with the chosen drawing fitted to the canvas after
-selection (see below). It is the model evaluated in the paper.
+**Current model: DreamDraw v40 R2** (2026-12-19), the official release evaluated in the paper, where its weights are
+called v40-D1. Compared with v40 R1 it had 20k more training steps on cleaned data in which most pictures also have a
+longer caption that describes their parts. Long, detailed prompts give clear drawings more often; short prompts are
+about the same. The code and the file format are unchanged, so an existing copy of this repository downloads the new
+weights on its next run. R1 stays available: add `--revision 6106621c11a14c1c9fcd66fae58f9d9b985f4358`.
 
 Paper: *What Improves a Native Vector Illustration Generator? An Empirical Study of a Set-Flow Model Developed under
-42 Blind Pairwise Tests* (Bo-Kai Liao, National Taiwan Ocean University). The arXiv link will be added here.
+43 Blind Pairwise Tests* (Bo-Kai Liao, National Taiwan Ocean University). The arXiv link will be added here.
+
+## Examples
+
+![Thirty DreamDraw drawings: animals, objects and food, places, long prompts and harder subjects](docs/gallery.png)
+
+Thirty prompts drawn by v40 R2 with the default settings and seed 1. The list was written before anything was drawn, and
+every result is shown: no seed was changed and nothing was left out, so the weak drawings are here too. The last row
+holds kinds of prompts that the model often gets wrong. The SVG files are in [`docs/gallery/`](docs/gallery/). To draw
+one yourself:
+
+```bash
+python -m dreamdraw generate "a red fox" --seed 1 -o fox.svg
+```
 
 ## How it works
 
@@ -23,6 +39,7 @@ Paper: *What Improves a Native Vector Illustration Generator? An Empirical Study
   - A raster teacher (Z-Image-Turbo, Apache-2.0) draws flat illustrations from hand-written caption plans.
   - A vectorizer turns them into fills and outlines at three detail levels.
   - Gates and a VLM judge drop pictures that the path codec cannot represent or that do not show the subject.
+  - The VLM also writes a longer caption for most pictures that describes their visible parts.
   - Each path becomes a 75-number token.
   - The teacher is never used when you generate a drawing.
 - **(b) Model.** A permutation-equivariant transformer (24 blocks, width 1024) is trained by rectified flow. It turns
@@ -88,6 +105,7 @@ This writes `teddy.svg` and `teddy.json`; the JSON holds the paths and all setti
 | `--candidates` | `4` | Drawings made per prompt; CLIP picks one. Fewer is faster. |
 | `--no-fit-frame` | off | Keep a drawing that runs off the canvas as it is (no scaling or shifting). |
 | `--model` | released model | A local model folder, or another Hugging Face repository id. |
+| `--revision` | latest | Revision of the model repository on the Hub, for example an older release. |
 | `--device`, `--threads` | `cpu`, up to 8 | Where to run. |
 
 ## What to expect
@@ -96,15 +114,23 @@ DreamDraw draws single objects, animals, food and simple scenes best, for exampl
 "a mountain landscape reflected in a lake". People, several interacting subjects, thin tools, icons, text and charts
 are weaker.
 
-In the paper, a vision-language judge (Qwen3-VL-8B) rated the outputs of v40 R1:
+A long prompt that describes the parts ("a small wooden cabin, with a red roof, two pine trees beside it ...") works too,
+but the exact parts, counts and positions are often not followed.
 
-- **Our 174-image suite:** 86% of drawings were clear, against 18% for OmniSVG-8B.
-- **The external MMSVG-Bench prompts (300):**
-  - 27% of drawings were clear, against 15% for OmniSVG-8B (68 prompts where only ours was clear, 30 where only
-    OmniSVG-8B's was; p < .001).
-  - The judge named the subject in 42% of drawings, against 17% for OmniSVG-8B.
-- Our offline teacher followed by our vectorizer, the source of the training data, reaches 70% clear on MMSVG-Bench:
-  the generator recovers only part of what its training data show.
+In the paper, a vision-language judge (Qwen3-VL-8B) rated the outputs of v40 R2:
+
+| Share of drawings judged clear | DreamDraw v40 R2 | v40 R1 | OmniSVG-8B | Our teacher + vectorizer (offline) |
+|---|---|---|---|---|
+| Our 174-image suite of everyday subjects | 86% | 86% | 18% | 91% |
+| The external MMSVG-Bench prompts (300) | 32% | 27% | 15% | 70% |
+
+- Against OmniSVG-8B on MMSVG-Bench, only ours was clear on 82 prompts and only OmniSVG-8B's on 30 (p < .001). The judge
+  named the subject in 45% of our drawings, against 17%.
+- The difference between R2 and R1 on MMSVG-Bench is not statistically significant (42 prompts against 28, p = .12).
+- The teacher and vectorizer are the source of the training data: the generator recovers only part of what its training
+  data show.
+- In a blind test of 180 pairs, the developer preferred R2 to R1 29 times and R1 to R2 16 times (p = .07). On the 40 long
+  prompts it was 14 to 3 (p = .013), on the 140 short prompts 15 to 13.
 
 The paper shows outputs from best to worst without selection.
 
@@ -117,7 +143,7 @@ change some paths slightly.
 - **Model weights:** [Hugging Face Hub](https://huggingface.co/leobk/DreamDraw): `config.json`, `model.safetensors`
   (EMA weights, fp32), `count_prior.safetensors` and `codec.npz`. `config.json` records the sampler settings, including
   framing, and the SHA-256 of the other files.
-- **Blind-test records:** per-test and per-pair records of all 42 blind tests, as ancillary files of the arXiv preprint.
+- **Blind-test records:** per-test and per-pair records of all 43 blind tests, as ancillary files of the arXiv preprint.
 - **Not released:** training code, training data and the offline teacher pipeline.
 
 ## Repository layout
@@ -130,7 +156,7 @@ dreamdraw/
   models/             set-flow transformer, path-token codec, count prior, CLIP text features
   geometry/layered.py drawings, SVG export, preview rendering, stray-piece cleanup
   studio/             local web studio (server.py, ui.html, ui.js)
-docs/architecture.png
+docs/                 figures, example sheet and the 30 example SVGs
 ```
 
 ## Licence
